@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Django Calculator</title>
+  <style>
+    :root { 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+    }
+    
+    body { 
+      display: flex; 
+      flex-direction: column;
+      align-items: center; 
+      justify-content: center; 
+      min-height: 100vh; 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+      margin: 0; 
+      padding: 20px;
+    }
+    
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+      color: white;
+    }
+    
+    .header h1 {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+    
+    .header p {
+      font-size: 1.1rem;
+      opacity: 0.9;
+    }
+    
+    .auth-info {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border-radius: 15px;
+      padding: 15px 25px;
+      margin-bottom: 20px;
+      color: white;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    
+    .auth-info a {
+      color: #ffd700;
+      text-decoration: none;
+      font-weight: 500;
+      margin: 0 10px;
+      transition: color 0.3s ease;
+    }
+    
+    .auth-info a:hover {
+      color: #ffed4e;
+    }
+    
+    .calc {
+      width: 320px; 
+      background: white; 
+      border-radius: 20px; 
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .calc::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+    }
+    
+    .screen {
+      height: 70px; 
+      background: #0f172a; 
+      color: white; 
+      border-radius: 15px;
+      display: flex; 
+      align-items: center; 
+      justify-content: flex-end;
+      padding: 0 15px; 
+      font-size: 32px; 
+      font-weight: 300;
+      overflow: hidden; 
+      box-sizing: border-box;
+      margin-bottom: 10px;
+    }
+    
+    .subline { 
+      color: #9ca3af; 
+      font-size: 14px; 
+      text-align: right; 
+      margin: 0 5px 15px; 
+      min-height: 16px;
+      font-weight: 400;
+    }
+    
+    .grid { 
+      display: grid; 
+      grid-template-columns: repeat(4, 1fr); 
+      gap: 12px; 
+    }
+    
+    button {
+      height: 60px; 
+      border: none; 
+      border-radius: 15px; 
+      font-size: 20px; 
+      cursor: pointer;
+      background: #f1f3f4;
+      color: #333;
+      font-weight: 500;
+      transition: all 0.2s ease;
+    }
+    
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    
+    button.op { 
+      background: linear-gradient(135deg, #667eea, #764ba2); 
+      color: white;
+    }
+    
+    button.equal { 
+      background: linear-gradient(135deg, #34d399, #10b981); 
+      color: white; 
+      font-weight: 600; 
+    }
+    
+    button.clear { 
+      background: linear-gradient(135deg, #f87171, #ef4444); 
+      color: white; 
+      font-weight: 600; 
+    }
+    
+    button:active { 
+      transform: scale(0.95); 
+    }
+    
+    .logout-btn {
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      margin-left: 10px;
+    }
+    
+    .logout-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: translateY(-1px);
+    }
+    
+    @media (max-width: 480px) {
+      .header h1 {
+        font-size: 2rem;
+      }
+      
+      .calc {
+        width: 100%;
+        max-width: 320px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Calculator App</h1>
+    <p>Your personal calculation companion</p>
+  </div>
+
+  <div class="auth-info">
+    <span>Welcome, <strong>{{ user.username }}</strong>!</span>
+    <form method="post" action="{% url 'logout' %}" style="display: inline;">
+      {% csrf_token %}
+      <button type="submit" class="logout-btn">Logout</button>
+    </form>
+  </div>
+
+  <div class="calc">
+    <div id="screen" class="screen">0</div>
+    <div id="sub" class="subline"></div>
+    <div class="grid">
+      <button class="clear" data-action="clear">C</button>
+      <button data-action="back">⌫</button>
+      <button data-action="dot">.</button>
+      <button class="op" data-op="/">÷</button>
+
+      <button data-num="7">7</button>
+      <button data-num="8">8</button>
+      <button data-num="9">9</button>
+      <button class="op" data-op="*">×</button>
+
+      <button data-num="4">4</button>
+      <button data-num="5">5</button>
+      <button data-num="6">6</button>
+      <button class="op" data-op="-">−</button>
+
+      <button data-num="1">1</button>
+      <button data-num="2">2</button>
+      <button data-num="3">3</button>
+      <button class="op" data-op="+">+</button>
+
+      <button data-num="0" style="grid-column: span 2">0</button>
+      <button data-action="neg">±</button>
+      <button class="equal" data-action="equals">=</button>
+    </div>
+  </div>
+
+  <script>
+    const screen = document.getElementById('screen');
+    const sub = document.getElementById('sub');
+
+    let a = '';
+    let b = '';
+    let op = '';
+    let typingB = false;
+
+    function updateScreen() {
+      if (!typingB) {
+        screen.textContent = a || '0';
+        sub.textContent = op ? `${a || 0} ${op}` : '';
+      } else {
+        screen.textContent = b || '0';
+        sub.textContent = `${a || 0} ${op} ${b || ''}`;
+      }
+    }
+
+    function inputNumber(d) {
+      if (!typingB) {
+        if (d === '.' && a.includes('.')) return;
+        a = (a === '0' && d !== '.') ? d : (a + d);
+      } else {
+        if (d === '.' && b.includes('.')) return;
+        b = (b === '0' && d !== '.') ? d : (b + d);
+      }
+      updateScreen();
+    }
+
+    function chooseOp(newOp) {
+      if (!a) a = '0';
+      op = newOp;
+      typingB = true;
+      updateScreen();
+    }
+
+    function clearAll() { a = ''; b = ''; op = ''; typingB = false; updateScreen(); }
+    function backspace() { if (!typingB) a = a.slice(0,-1); else b = b.slice(0,-1); updateScreen(); }
+    function toggleNeg() {
+      if (!typingB) { if (!a || a === '0') a='-0'; else a = a.startsWith('-') ? a.slice(1) : '-' + a; }
+      else { if (!b || b === '0') b='-0'; else b = b.startsWith('-') ? b.slice(1) : '-' + b; }
+      updateScreen();
+    }
+
+    async function equals() {
+      if (!a || !op || !b) return;
+      
+      try {
+        const token = localStorage.getItem('token');
+        const headers = { 'Content-Type': 'application/json' };
+        if (token) {
+          headers['Authorization'] = `Token ${token}`;
+        }
+        
+        const res = await fetch('/api/calc', {
+          method: 'POST',
+          headers: headers,
+          body: JSON.stringify({ a, b, op })
+        });
+        const data = await res.json();
+        if (!res.ok) { 
+          screen.textContent = data.error || 'Error'; 
+          if (res.status === 401) {
+            screen.textContent = 'Please login first';
+          }
+          return; 
+        }
+        a = String(data.result); b = ''; op = ''; typingB = false; updateScreen();
+      } catch { screen.textContent = 'Network Error'; }
+    }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('button'); if (!btn) return;
+      const n = btn.getAttribute('data-num');
+      const o = btn.getAttribute('data-op');
+      const action = btn.getAttribute('data-action');
+
+      if (n !== null) inputNumber(n);
+      else if (o) chooseOp(o);
+      else if (action === 'clear') clearAll();
+      else if (action === 'back') backspace();
+      else if (action === 'neg') toggleNeg();
+      else if (action === 'dot') inputNumber('.');
+      else if (action === 'equals') equals();
+    });
+
+    updateScreen();
+  </script>
+</body>
+</html>
